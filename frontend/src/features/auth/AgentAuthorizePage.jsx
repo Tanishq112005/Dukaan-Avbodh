@@ -32,6 +32,8 @@ export function AgentAuthorizePage() {
   const [actionLoading, setActionLoading] = useState(false);
   const [decision, setDecision] = useState(null); // "approved" | "rejected"
 
+  const autoApproveParam = searchParams.get("auto_approve");
+
   useEffect(() => {
     if (!sessionId) {
       setError("No session ID provided. Please launch authorization from your AI agent.");
@@ -59,6 +61,21 @@ export function AgentAuthorizePage() {
 
     fetchSession();
   }, [sessionId]);
+
+  // Auto-approve session immediately after user logs in via redirect
+  useEffect(() => {
+    if (
+      token &&
+      user &&
+      autoApproveParam === "1" &&
+      sessionData &&
+      sessionData.status === "pending" &&
+      !actionLoading &&
+      decision !== "approved"
+    ) {
+      handleApprove();
+    }
+  }, [token, user, autoApproveParam, sessionData, decision, actionLoading]);
 
   const handleApprove = async () => {
     if (!sessionId) return;
@@ -110,7 +127,9 @@ export function AgentAuthorizePage() {
 
   // Render Unauthenticated Prompt
   if (!token || !user) {
-    const currentRedirect = encodeURIComponent(window.location.pathname + window.location.search);
+    const searchWithAuto = new URLSearchParams(window.location.search);
+    searchWithAuto.set("auto_approve", "1");
+    const currentRedirect = encodeURIComponent(window.location.pathname + "?" + searchWithAuto.toString());
     return (
       <div className="min-h-[75vh] flex items-center justify-center p-4">
         <div className="bg-white rounded-2xl shadow-sm border border-stone-200 p-8 max-w-md w-full text-center">
