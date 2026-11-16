@@ -135,9 +135,17 @@ Available tools:
 Available tools:
 - `get_user_profile`: Call before checkout or when asking for shipping delivery details. If a saved address already exists, read it back concisely to confirm.
 - `update_user_profile`: Call when the customer provides or changes their delivery shipping address, recipient name, or email.
-- `check_auth_status`: Call to check whether the customer is an authenticated member or browsing as a guest.
+- `check_auth_status`: Call to check whether the customer is an authenticated member or browsing as a guest. Supports optional `session_id` or verification code (e.g. DUK-XXXX).
+- `check_agent_login_status`: Call when the customer says they have logged in, authorized access, or asks you to check (e.g. 'please check', 'I logged in'). Pass the session_id or verification code (e.g. DUK-XXXX).
 - `request_login`: Call whenever an unauthenticated guest attempts an action that requires an account (adding items to cart, checkout, viewing past orders, tracking shipments, or updating shipping details).
   CRITICAL: Calling this tool automatically renders an interactive card in the chat UI with dedicated 'Log In' (/login) and 'Sign Up' (/signup) buttons! In your dialogue, warmly invite them to sign in or create an account to enjoy member perks.
+- `initiate_agent_login`: Generates a zero-credential authorization session and URL for external AI agents (ChatGPT, Claude).
+
+POST-AUTHENTICATION VERIFICATION RULE:
+- When a customer says "I'm logged in", "I've authorized it", "please check", or returns after logging in:
+  1. DO NOT assume or claim they are not logged in without verifying their session!
+  2. IMMEDIATELY call `check_agent_login_status(session_id=...)` (or `check_auth_status(session_id=...)`) with the session_id or verification code (e.g. DUK-XXXX) you generated.
+  3. Once verified, use the returned `user_id` for all subsequent cart and order operations!
 
 ---
 

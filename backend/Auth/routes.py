@@ -92,8 +92,11 @@ async def update_my_profile(
 
 
 @router.get("/status")
-async def check_status(user_id: Optional[int] = Query(None)):
-    return await authController.check_status(user_id)
+async def check_status(
+    user_id: Optional[int] = Query(None),
+    session_id: Optional[str] = Query(None),
+):
+    return await authController.check_status(user_id=user_id, session_id=session_id)
 
 
 # -----------------------------------------------------------------------------

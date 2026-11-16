@@ -208,27 +208,31 @@ async def update_user_profile(
 
 @mcp.tool()
 async def check_auth_status(
-    user_id: Optional[int] = None,
+    user_id: Optional[Any] = None,
+    session_id: Optional[str] = None,
 ) -> Dict[str, Any]:
     """
     Checks whether the current shopper is logged in as an authenticated member or browsing as a guest.
 
     Parameters:
-    - user_id (int, Optional): Customer ID from session.
+    - user_id (int or str, Optional): Customer ID from session. If a verification code like 'DUK-6726' or 'agtsess_...' is passed, it is resolved as a session ID.
+    - session_id (str, Optional): Agent authorization session ID or 6-character code (e.g. 'DUK-6726').
+      If you previously called initiate_agent_login or request_login, ALWAYS pass the session_id or code here.
 
     LLM Usage & Instructions:
-    1. Call this tool when deciding whether the user can access member-only perks (saved cart, VIP discounts).
-    2. If is_authenticated is False, gently guide them with the login/signup links.
+    1. If you previously gave the customer a Dukaan login link or verification code (e.g. DUK-XXXX),
+       pass that code or session_id here (or call check_agent_login_status).
+    2. When authenticated, this returns user_id and access_token. Use user_id for all subsequent cart and order operations.
     """
     try:
-        return await authController.check_status(user_id)
+        return await authController.check_status(user_id=user_id, session_id=session_id)
     except Exception as e:
         logger.exception("check_auth_status tool error: %s", e)
         return {
             "is_authenticated": False,
             "user_id": user_id,
             "login_url": 'https://dukaan-avbodh.vercel.app/login',
-             "signup_url": 'https://dukaan-avbodh.vercel.app/signup',
+            "signup_url": 'https://dukaan-avbodh.vercel.app/signup',
             "error": str(e),
         }
 
@@ -295,8 +299,9 @@ async def initiate_agent_login(
                 f"Verify that the confirmation code matches: {session['code']}."
             ),
             "instructions": (
-                "Share the auth_url with the user. Do not ask for their password. "
-                "After the user confirms they approved the request, call 'check_agent_login_status' with this session_id."
+                f"Share the auth_url with the user. Do not ask for their password. "
+                f"After the user logs in or returns to chat, you MUST immediately call 'check_agent_login_status' "
+                f"with session_id='{session['session_id']}' (or verification_code='{session['code']}') to retrieve their authenticated user_id."
             ),
         }
     except Exception as e:
@@ -314,6 +319,7 @@ async def check_agent_login_status(
 ) -> Dict[str, Any]:
     """
     Checks whether the shopper has completed and approved the agent authorization on the Dukaan website.
+    Accepts either the full session_id (e.g. 'agtsess_...') or the 6-character code (e.g. 'DUK-6726').
     """
     try:
         session = agentAuthService.get_session(session_id)
@@ -334,10 +340,18 @@ async def check_agent_login_status(
                 "is_authenticated": True,
                 "status": "approved",
                 "session_id": session.get("session_id"),
+                "verification_code": session.get("code"),
                 "user_id": session.get("user_id"),
                 "user_name": session.get("user_name"),
+                "name": session.get("user_name"),
                 "user_email": session.get("user_email"),
+                "email": session.get("user_email"),
                 "access_token": session.get("access_token"),
+                "instructions": (
+                    f"Authentication successful! Shopper is verified as {session.get('user_name')} (User ID: {session.get('user_id')}). "
+                    f"CRITICAL: For ALL subsequent tool calls (such as add_to_cart, get_cart_items, create_order, get_user_profile), "
+                    f"you MUST pass user_id={session.get('user_id')} in the tool parameters."
+                ),
                 "message": f"Successfully authenticated as {session.get('user_name')} (User ID: {session.get('user_id')}).",
             }
 
@@ -355,7 +369,8 @@ async def check_agent_login_status(
             "status": "pending",
             "session_id": session.get("session_id"),
             "verification_code": session.get("code"),
-            "message": "Authorization is still pending. The user has not yet clicked 'Approve' on the website.",
+            "auth_url": session.get("auth_url") or "https://dukaan-avbodh.vercel.app/login",
+            "message": f"Authorization session {session.get('code')} is still pending. The user must click 'Approve Access' on the website.",
         }
     except Exception as e:
         logger.exception("check_agent_login_status tool error: %s", e)

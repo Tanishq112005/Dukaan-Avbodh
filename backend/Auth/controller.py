@@ -501,10 +501,68 @@ class AuthController:
             "role": user.role.value if hasattr(user.role, "value") else str(user.role),
         }
 
-    async def check_status(self, user_id: Optional[int] = None) -> Dict[str, Any]:
+    async def check_status(
+        self,
+        user_id: Optional[Any] = None,
+        session_id: Optional[str] = None,
+    ) -> Dict[str, Any]:
         frontend_url = os.getenv("FRONTEND_URL", "https://dukaan-avbodh.vercel.app").rstrip("/")
         login_url = f"{frontend_url}/login"
         signup_url = f"{frontend_url}/signup"
+
+        # If user_id is passed as a string (e.g. "DUK-6726" or "agtsess_..."), treat it as session_id
+        if isinstance(user_id, str):
+            clean_str = user_id.strip()
+            if not clean_str.isdigit():
+                if not session_id:
+                    session_id = clean_str
+                user_id = None
+            else:
+                user_id = int(clean_str)
+
+        # Check agent authorization session if session_id is provided
+        if session_id and str(session_id).strip():
+            sid = str(session_id).strip()
+            session = agentAuthService.get_session(sid)
+            if not session:
+                session = agentAuthService.get_session_by_code(sid)
+            if session:
+                status_str = session.get("status")
+                if status_str == "approved":
+                    return {
+                        "is_authenticated": True,
+                        "status": "approved",
+                        "session_id": session.get("session_id"),
+                        "verification_code": session.get("code"),
+                        "user_id": session.get("user_id"),
+                        "name": session.get("user_name"),
+                        "email": session.get("user_email"),
+                        "access_token": session.get("access_token"),
+                        "instructions": (
+                            f"Customer successfully authenticated as {session.get('user_name')} (ID: {session.get('user_id')}). "
+                            f"For all subsequent tool calls (e.g. add_to_cart, get_cart_items, create_order), pass user_id={session.get('user_id')}."
+                        ),
+                        "message": f"Successfully authenticated as {session.get('user_name')} (User ID: {session.get('user_id')}).",
+                    }
+                elif status_str == "rejected":
+                    return {
+                        "is_authenticated": False,
+                        "status": "rejected",
+                        "session_id": session.get("session_id"),
+                        "login_url": login_url,
+                        "signup_url": signup_url,
+                        "message": "The shopper rejected the authorization request on the website.",
+                    }
+                else:
+                    return {
+                        "is_authenticated": False,
+                        "status": "pending",
+                        "session_id": session.get("session_id"),
+                        "verification_code": session.get("code"),
+                        "login_url": session.get("auth_url") or login_url,
+                        "signup_url": signup_url,
+                        "message": f"Authorization session {session.get('code')} is still pending approval on the website. Please click 'Approve Access' on {session.get('auth_url') or login_url}.",
+                    }
 
         if not user_id or user_id <= 0:
             return {
