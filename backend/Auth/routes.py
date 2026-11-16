@@ -91,10 +91,19 @@ async def update_my_profile(
     return await authController.update_profile(current_user["user_id"], payload)
 
 
-@router.get("/status")
+@router.get(
+    "/status",
+    summary="Check Customer Authentication Status",
+    description=(
+        "Checks whether the customer is logged in as an authenticated member or browsing as a guest. "
+        "CRITICAL FOR AI AGENTS (ChatGPT / Claude): If you previously generated a login link or verification code (e.g. 'DUK-6726' or 'agtsess_...'), "
+        "or if the user says they logged in / asks you to check, you MUST pass that verification code or session ID in the 'session_id' parameter. "
+        "When approved, this returns the customer's verified user_id and access_token. Use that user_id for all subsequent cart/order actions."
+    ),
+)
 async def check_status(
-    user_id: Optional[int] = Query(None),
-    session_id: Optional[str] = Query(None),
+    session_id: Optional[str] = Query(None, description="Agent auth session ID or 6-char verification code like DUK-6726"),
+    user_id: Optional[int] = Query(None, description="Customer user ID if known"),
 ):
     return await authController.check_status(user_id=user_id, session_id=session_id)
 

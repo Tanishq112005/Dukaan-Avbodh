@@ -208,16 +208,16 @@ async def update_user_profile(
 
 @mcp.tool()
 async def check_auth_status(
-    user_id: Optional[Any] = None,
     session_id: Optional[str] = None,
+    user_id: Optional[Any] = None,
 ) -> Dict[str, Any]:
     """
     Checks whether the current shopper is logged in as an authenticated member or browsing as a guest.
 
     Parameters:
-    - user_id (int or str, Optional): Customer ID from session. If a verification code like 'DUK-6726' or 'agtsess_...' is passed, it is resolved as a session ID.
     - session_id (str, Optional): Agent authorization session ID or 6-character code (e.g. 'DUK-6726').
       If you previously called initiate_agent_login or request_login, ALWAYS pass the session_id or code here.
+    - user_id (int or str, Optional): Customer ID from session. If a verification code like 'DUK-6726' or 'agtsess_...' is passed, it is resolved as a session ID.
 
     LLM Usage & Instructions:
     1. If you previously gave the customer a Dukaan login link or verification code (e.g. DUK-XXXX),
