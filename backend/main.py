@@ -105,19 +105,7 @@ async def startup():
     await db_connection.init_db()
     print("[OK] Database ready hai.")
 
-    try:
-        print("[USER AGENT] User agent graph initialize ho raha hai...")
-        await agent_service.init_agent()
-        print("[OK] User Agent ready hai, saare tools connected hain.")
-    except Exception as agent_err:
-        print(f"[WARNING] User Agent startup initialization deferred: {agent_err}")
-
-    try:
-        print("[MERCHANT AGENT] Merchant agent graph initialize ho raha hai...")
-        await merchant_agent_service.init_merchant_agent()
-        print("[OK] Merchant Agent ready hai, saare merchant tools connected hain.")
-    except Exception as merchant_err:
-        print(f"[WARNING] Merchant Agent startup initialization deferred: {merchant_err}")
+    
 
     print("Abh MongoDb se connect ho raha hai ...")
     nosql_client.get_client()

@@ -21,7 +21,7 @@ class ChatModel:
                 "openrouter",
                 access_key=self.api_key,
                 uri=self.api_key,
-                model_name="dots-studio/dots-3-note-preview:free",
+                model_name="nvidia/nemotron-3.5-lightning:free",
             )
         return self._cached_large_chat_model
 
@@ -36,7 +36,7 @@ class ChatModel:
                 "openrouter",
                 access_key=self.api_key,
                 uri=self.api_key,
-                model_name="dots-studio/dots-3-note-preview:free",
+                model_name="nvidia/nemotron-3.5-lightning:free",
             )
         return self._cached_medium_chat_model
 
@@ -51,7 +51,7 @@ class ChatModel:
                 "openrouter",
                 access_key=self.api_key,
                 uri=self.api_key, 
-                model_name="cohere/north-mini-code:free"
+                model_name="nvidia/nemotron-3.5-lightning:free"
             )
         return self._cached_small_chat_model
 
